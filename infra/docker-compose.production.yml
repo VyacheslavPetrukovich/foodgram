@@ -15,10 +15,11 @@ services:
     volumes:
       - ../backend/media:/app/media
       - static_data:/app/collected_static
+      - ../data:/data:ro
 
   frontend:
     container_name: foodgram-front
-    image: foodgram-frontend
+    image: petruker/foodgram_frontend:${IMAGE_TAG:-latest}
     volumes:
       - ../frontend/:/app/result_build/
 

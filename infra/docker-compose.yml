@@ -18,6 +18,7 @@ services:
     volumes:
       - ../backend/media:/app/media
       - static_data:/app/collected_static
+      - ../data:/data:ro
 
   frontend:
     container_name: foodgram-front

@@ -90,6 +90,15 @@ jobs:
             petruker/foodgram_backend:latest
             petruker/foodgram_backend:${{ github.sha }}
 
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          push: true
+          tags: |
+            petruker/foodgram_frontend:latest
+            petruker/foodgram_frontend:${{ github.sha }}
+
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build_and_push
@@ -110,7 +119,7 @@ jobs:
           source: infra/docker-compose.production.yml,infra/nginx.conf
           target: /home/deploy/foodgram/
 
-      - name: Deploy backend
+      - name: Deploy application
         uses: appleboy/ssh-action@v1
         env:
           DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
@@ -136,9 +145,10 @@ jobs:
               --username "$DOCKER_USERNAME" --password-stdin
 
             docker compose -p foodgram -f infra/docker-compose.production.yml config --quiet
-            docker compose -p foodgram -f infra/docker-compose.production.yml pull backend
+            docker compose -p foodgram -f infra/docker-compose.production.yml pull backend frontend
             docker compose -p foodgram -f infra/docker-compose.production.yml run --rm -T --no-deps backend python manage.py migrate --noinput
             docker compose -p foodgram -f infra/docker-compose.production.yml run --rm -T --no-deps backend python manage.py collectstatic --noinput
+            docker compose -p foodgram -f infra/docker-compose.production.yml run --rm -T --no-deps frontend
             docker compose -p foodgram -f infra/docker-compose.production.yml up -d --no-deps backend
             docker compose -p foodgram -f infra/docker-compose.production.yml up -d --no-deps --force-recreate nginx
 
