@@ -6,7 +6,7 @@ services:
       - pg_data:/var/lib/postgresql/data/
 
   backend:
-    image: foodgram-backend
+    image: petruker/foodgram_backend:${IMAGE_TAG:-latest}
     env_file: .env
     environment:
       DB_HOST: db
