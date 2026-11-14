@@ -246,6 +246,8 @@ const RecipeEdit = ({ onItemDelete }) => {
                   setIngredientValue({
                     ...ingredientValue,
                     name: value,
+                    id: null,
+                    measurement_unit: "",
                   });
                 }}
                 onFocus={(_) => {

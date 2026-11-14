@@ -213,6 +213,8 @@ const RecipeCreate = ({ onEdit }) => {
                   setIngredientValue({
                     ...ingredientValue,
                     name: value,
+                    id: null,
+                    measurement_unit: "",
                   });
                 }}
                 onFocus={(_) => {
