@@ -4,3 +4,4 @@ dockerhub_username: petruker
 vm_name: r-backend-vm-4756614
 login: admin@example.com
 password: adminfoodgram
+EDU_PROVISIONING_ID: https://foodgram.prohomework.ru
