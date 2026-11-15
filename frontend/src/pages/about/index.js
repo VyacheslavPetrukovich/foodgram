@@ -47,6 +47,11 @@ const About = () => {
             <p className={styles.textItem}>
               Автор проекта: <a href="https://github.com/VyacheslavPetrukovich" className={styles.textLink}>Vyacheslav Petrukovich</a>
             </p>
+            <p className={styles.textItem}>
+              Другие мои проекты: <a href="https://kittygram.prohomework.ru/" className={styles.textLink}>Kittygram</a>
+              {' и '}
+              <a href="https://taski.prohomework.ru/" className={styles.textLink}>Taski</a>
+            </p>
           </div>
         </aside>
       </div>
