@@ -2,3 +2,5 @@ repo_owner: VyacheslavPetrukovich
 foodgram_domain: https://foodgram.prohomework.ru
 dockerhub_username: petruker
 vm_name: r-backend-vm-4756614
+login: admin@example.com
+password: adminfoodgram
