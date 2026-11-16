@@ -12,6 +12,12 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         file_path = settings.BASE_DIR.parent / 'data' / 'ingredients.json'
         ingredients = json.loads(file_path.read_text(encoding='utf-8'))
-        for ingredient_data in ingredients:
-            Ingredient.objects.get_or_create(**ingredient_data)
+        ingredient_objects = [
+            Ingredient(**ingredient_data)
+            for ingredient_data in ingredients
+        ]
+        Ingredient.objects.bulk_create(
+            ingredient_objects,
+            ignore_conflicts=True,
+        )
         self.stdout.write(f'Обработано {len(ingredients)} ингредиентов')

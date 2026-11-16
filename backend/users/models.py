@@ -2,11 +2,15 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from .constants import EMAIL_MAX_LENGTH, NAME_MAX_LENGTH
+
 
 class User(AbstractUser):
-    first_name = models.CharField('имя', max_length=150)
-    last_name = models.CharField('фамилия', max_length=150)
-    email = models.EmailField('электронная почта', max_length=254, unique=True)
+    first_name = models.CharField('имя', max_length=NAME_MAX_LENGTH)
+    last_name = models.CharField('фамилия', max_length=NAME_MAX_LENGTH)
+    email = models.EmailField(
+        'электронная почта', max_length=EMAIL_MAX_LENGTH, unique=True,
+    )
     avatar = models.ImageField('аватар', blank=True)
 
     USERNAME_FIELD = 'email'

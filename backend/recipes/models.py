@@ -2,10 +2,24 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 
+from .constants import (
+    INGREDIENT_NAME_MAX_LENGTH,
+    MEASUREMENT_UNIT_MAX_LENGTH,
+    MIN_COOKING_TIME,
+    MIN_INGREDIENT_AMOUNT,
+    RECIPE_NAME_MAX_LENGTH,
+    TAG_NAME_MAX_LENGTH,
+    TAG_SLUG_MAX_LENGTH,
+)
+
 
 class Tag(models.Model):
-    name = models.CharField('название', max_length=32, unique=True)
-    slug = models.SlugField('слаг', max_length=32, unique=True)
+    name = models.CharField(
+        'название', max_length=TAG_NAME_MAX_LENGTH, unique=True,
+    )
+    slug = models.SlugField(
+        'слаг', max_length=TAG_SLUG_MAX_LENGTH, unique=True,
+    )
 
     class Meta:
         verbose_name = 'тег'
@@ -17,8 +31,10 @@ class Tag(models.Model):
 
 
 class Ingredient(models.Model):
-    name = models.CharField('название', max_length=128)
-    measurement_unit = models.CharField('единица измерения', max_length=64)
+    name = models.CharField('название', max_length=INGREDIENT_NAME_MAX_LENGTH)
+    measurement_unit = models.CharField(
+        'единица измерения', max_length=MEASUREMENT_UNIT_MAX_LENGTH,
+    )
 
     class Meta:
         verbose_name = 'ингредиент'
@@ -36,12 +52,12 @@ class Ingredient(models.Model):
 
 
 class Recipe(models.Model):
-    name = models.CharField('название', max_length=256)
+    name = models.CharField('название', max_length=RECIPE_NAME_MAX_LENGTH)
     text = models.TextField('описание приготовления')
     image = models.ImageField('изображение', upload_to='recipes/images/')
     cooking_time = models.PositiveIntegerField(
         'время приготовления',
-        validators=[MinValueValidator(1)],
+        validators=[MinValueValidator(MIN_COOKING_TIME)],
     )
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -71,7 +87,7 @@ class Recipe(models.Model):
         ordering = ('-pub_date', '-id')
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(cooking_time__gte=1),
+                condition=models.Q(cooking_time__gte=MIN_COOKING_TIME),
                 name='recipe_cooking_time_gte_1',
             ),
         ]
@@ -95,7 +111,7 @@ class RecipeIngredient(models.Model):
     )
     amount = models.PositiveSmallIntegerField(
         'количество',
-        validators=[MinValueValidator(1)],
+        validators=[MinValueValidator(MIN_INGREDIENT_AMOUNT)],
     )
 
     class Meta:
@@ -107,7 +123,7 @@ class RecipeIngredient(models.Model):
                 name='unique_recipe_ingredient',
             ),
             models.CheckConstraint(
-                condition=models.Q(amount__gte=1),
+                condition=models.Q(amount__gte=MIN_INGREDIENT_AMOUNT),
                 name='recipe_ingredient_amount_gte_1',
             ),
         ]
@@ -119,21 +135,28 @@ class RecipeIngredient(models.Model):
         )
 
 
-class FavoriteRecipe(models.Model):
+class UserRecipe(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='favorites',
         verbose_name='пользователь',
     )
     recipe = models.ForeignKey(
         Recipe,
         on_delete=models.CASCADE,
-        related_name='favorites',
         verbose_name='рецепт',
     )
 
     class Meta:
+        abstract = True
+
+    def __str__(self):
+        return f'{self.user.username} -> {self.recipe.name}'
+
+
+class FavoriteRecipe(UserRecipe):
+    class Meta:
+        default_related_name = 'favorites'
         verbose_name = 'избранный рецепт'
         verbose_name_plural = 'Избранные рецепты'
         constraints = [
@@ -143,25 +166,10 @@ class FavoriteRecipe(models.Model):
             ),
         ]
 
-    def __str__(self):
-        return f'{self.user.username} -> {self.recipe.name}'
 
-
-class ShoppingCart(models.Model):
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='shopping_cart',
-        verbose_name='пользователь',
-    )
-    recipe = models.ForeignKey(
-        Recipe,
-        on_delete=models.CASCADE,
-        related_name='shopping_cart',
-        verbose_name='рецепт',
-    )
-
+class ShoppingCart(UserRecipe):
     class Meta:
+        default_related_name = 'shopping_cart'
         verbose_name = 'рецепт в корзине'
         verbose_name_plural = 'Рецепты в корзине'
         constraints = [
@@ -170,6 +178,3 @@ class ShoppingCart(models.Model):
                 name='unique_user_shopping_cart_recipe',
             ),
         ]
-
-    def __str__(self):
-        return f'{self.user.username} -> {self.recipe.name}'

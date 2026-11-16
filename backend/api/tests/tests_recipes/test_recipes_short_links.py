@@ -1,4 +1,3 @@
-from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -33,7 +32,6 @@ class RecipeShortLinkAPITests(APITestCase):
             {'short-link': f'http://testserver{self.short_url}'},
         )
 
-    @override_settings(FRONTEND_URL='https://foodgram.example')
     def test_short_link_redirects_to_recipe(self):
         for recipe_id in (self.recipe.id, self.recipe.id + 1):
             with self.subTest(recipe_id=recipe_id):
@@ -46,7 +44,7 @@ class RecipeShortLinkAPITests(APITestCase):
                 )
                 self.assertEqual(
                     response['Location'],
-                    f'https://foodgram.example/recipes/{recipe_id}/',
+                    f'/recipes/{recipe_id}/',
                 )
 
     def test_cannot_get_link_for_missing_recipe(self):

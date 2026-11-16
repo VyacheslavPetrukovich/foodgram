@@ -1,10 +1,14 @@
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework import serializers
 
 from recipes.models import Ingredient, Recipe, RecipeIngredient, Tag
-from users.models import User
 
+from .constants import MIN_RECIPES_LIMIT
 from .fields import Base64ImageField
+
+
+User = get_user_model()
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -19,8 +23,11 @@ class IngredientSerializer(serializers.ModelSerializer):
         fields = ('id', 'name', 'measurement_unit')
 
 
-class RecipeIngredientReadSerializer(serializers.ModelSerializer):
-    id = serializers.IntegerField(source='ingredient.id', read_only=True)
+class RecipeIngredientSerializer(serializers.ModelSerializer):
+    id = serializers.PrimaryKeyRelatedField(
+        queryset=Ingredient.objects.all(),
+        source='ingredient',
+    )
     name = serializers.CharField(source='ingredient.name', read_only=True)
     measurement_unit = serializers.CharField(
         source='ingredient.measurement_unit',
@@ -30,18 +37,6 @@ class RecipeIngredientReadSerializer(serializers.ModelSerializer):
     class Meta:
         model = RecipeIngredient
         fields = ('id', 'name', 'measurement_unit', 'amount')
-        read_only_fields = ('amount',)
-
-
-class RecipeIngredientWriteSerializer(serializers.ModelSerializer):
-    id = serializers.PrimaryKeyRelatedField(
-        queryset=Ingredient.objects.all(),
-        source='ingredient',
-    )
-
-    class Meta:
-        model = RecipeIngredient
-        fields = ('id', 'amount')
 
     def validate(self, attrs):
         errors = {}
@@ -75,12 +70,11 @@ class UserReadSerializer(serializers.ModelSerializer):
     def get_is_subscribed(self, obj):
         request = self.context.get('request')
 
-        if not request or not request.user.is_authenticated:
-            return False
-
-        return obj.subscribers.filter(
-            user=request.user,
-        ).exists()
+        return bool(
+            request
+            and request.user.is_authenticated
+            and obj.subscribers.filter(user=request.user).exists()
+        )
 
 
 class UserAvatarSerializer(serializers.ModelSerializer):
@@ -94,7 +88,7 @@ class UserAvatarSerializer(serializers.ModelSerializer):
 class RecipeReadSerializer(serializers.ModelSerializer):
     author = UserReadSerializer(read_only=True)
     tags = TagSerializer(many=True, read_only=True)
-    ingredients = RecipeIngredientReadSerializer(
+    ingredients = RecipeIngredientSerializer(
         source='ingredient_entries',
         many=True,
         read_only=True,
@@ -121,22 +115,20 @@ class RecipeReadSerializer(serializers.ModelSerializer):
     def get_is_favorited(self, obj):
         request = self.context.get('request')
 
-        if not request or not request.user.is_authenticated:
-            return False
-
-        return obj.favorites.filter(
-            user=request.user,
-        ).exists()
+        return bool(
+            request
+            and request.user.is_authenticated
+            and obj.favorites.filter(user=request.user).exists()
+        )
 
     def get_is_in_shopping_cart(self, obj):
         request = self.context.get('request')
 
-        if not request or not request.user.is_authenticated:
-            return False
-
-        return obj.shopping_cart.filter(
-            user=request.user,
-        ).exists()
+        return bool(
+            request
+            and request.user.is_authenticated
+            and obj.shopping_cart.filter(user=request.user).exists()
+        )
 
 
 class RecipeMinifiedSerializer(serializers.ModelSerializer):
@@ -157,12 +149,30 @@ class UserWithRecipesSerializer(UserReadSerializer):
         fields = UserReadSerializer.Meta.fields + ('recipes', 'recipes_count')
         read_only_fields = fields
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.recipes_limit = None
+        request = kwargs.get('context', {}).get('request')
+        if request is None:
+            return
+
+        raw_limit = request.query_params.get('recipes_limit')
+        if raw_limit is None:
+            return
+
+        try:
+            self.recipes_limit = int(raw_limit)
+            if self.recipes_limit < MIN_RECIPES_LIMIT:
+                raise ValueError
+        except (TypeError, ValueError):
+            raise serializers.ValidationError({
+                'recipes_limit': 'Введите целое число не меньше нуля.',
+            })
+
     def get_recipes(self, obj):
         recipes = obj.recipes.all()
-        limit = self.context.get('recipes_limit')
-
-        if limit is not None:
-            recipes = recipes[:limit]
+        if self.recipes_limit is not None:
+            recipes = recipes[:self.recipes_limit]
 
         return RecipeMinifiedSerializer(
             recipes,
@@ -172,7 +182,7 @@ class UserWithRecipesSerializer(UserReadSerializer):
 
 
 class RecipeWriteSerializer(serializers.ModelSerializer):
-    ingredients = RecipeIngredientWriteSerializer(
+    ingredients = RecipeIngredientSerializer(
         many=True,
         write_only=True,
         allow_empty=False,
@@ -235,19 +245,24 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
         return attrs
 
     def _create_ingredients(self, recipe, ingredients_data):
-        for ingredient_data in ingredients_data:
-            RecipeIngredient.objects.create(
+        RecipeIngredient.objects.bulk_create([
+            RecipeIngredient(
                 recipe=recipe,
                 ingredient=ingredient_data['ingredient'],
                 amount=ingredient_data['amount'],
             )
+            for ingredient_data in ingredients_data
+        ])
 
     @transaction.atomic
     def create(self, validated_data):
         ingredients_data = validated_data.pop('ingredients')
         tags_data = validated_data.pop('tags')
 
-        recipe = Recipe.objects.create(**validated_data)
+        recipe = Recipe.objects.create(
+            author=self.context['request'].user,
+            **validated_data,
+        )
         recipe.tags.set(tags_data)
 
         self._create_ingredients(recipe, ingredients_data)
@@ -261,7 +276,7 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
 
         instance = super().update(instance, validated_data)
         instance.tags.set(tags_data)
-        instance.ingredient_entries.all().delete()
+        instance.ingredients.clear()
 
         self._create_ingredients(instance, ingredients_data)
 

@@ -15,7 +15,6 @@ class UserReadOrCurrentUser(BasePermission):
         return (
             request.method in SAFE_METHODS
             or obj == request.user
-            or request.user.is_staff
         )
 
 

@@ -3,14 +3,14 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
-from api.views import RecipeViewSet
+from recipes.views import redirect_short_link
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('api.urls')),
     path(
         's/<int:pk>/',
-        RecipeViewSet.as_view({'get': 'redirect_short_link'}),
+        redirect_short_link,
         name='recipe-short-link',
     ),
 ]
