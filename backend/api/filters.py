@@ -1,14 +1,8 @@
-from django import forms
 from django_filters import rest_framework as filters
-from django_filters.widgets import QueryArrayWidget
 
-from recipes.models import Ingredient, Recipe
+from recipes.models import Ingredient, Recipe, Tag
 
 from .constants import PERSONAL_RECIPE_FILTER_CHOICES
-
-
-class IntegerFilter(filters.Filter):
-    field_class = forms.IntegerField
 
 
 class IngredientFilter(filters.FilterSet):
@@ -20,12 +14,11 @@ class IngredientFilter(filters.FilterSet):
 
 
 class RecipeFilter(filters.FilterSet):
-    tags = filters.BaseInFilter(
+    tags = filters.ModelMultipleChoiceFilter(
         field_name='tags__slug',
-        widget=QueryArrayWidget,
-        distinct=True,
+        to_field_name='slug',
+        queryset=Tag.objects.all(),
     )
-    author = IntegerFilter(field_name='author_id')
     is_favorited = filters.TypedChoiceFilter(
         field_name='favorites__user',
         choices=PERSONAL_RECIPE_FILTER_CHOICES,

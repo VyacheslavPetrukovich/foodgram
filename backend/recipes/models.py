@@ -149,32 +149,26 @@ class UserRecipe(models.Model):
 
     class Meta:
         abstract = True
+        constraints = [
+            models.UniqueConstraint(
+                fields=('user', 'recipe'),
+                name='%(app_label)s_%(class)s_unique_user_recipe',
+            ),
+        ]
 
     def __str__(self):
         return f'{self.user.username} -> {self.recipe.name}'
 
 
 class FavoriteRecipe(UserRecipe):
-    class Meta:
+    class Meta(UserRecipe.Meta):
         default_related_name = 'favorites'
         verbose_name = 'избранный рецепт'
         verbose_name_plural = 'Избранные рецепты'
-        constraints = [
-            models.UniqueConstraint(
-                fields=('user', 'recipe'),
-                name='unique_favorite_recipe',
-            ),
-        ]
 
 
 class ShoppingCart(UserRecipe):
-    class Meta:
+    class Meta(UserRecipe.Meta):
         default_related_name = 'shopping_cart'
         verbose_name = 'рецепт в корзине'
         verbose_name_plural = 'Рецепты в корзине'
-        constraints = [
-            models.UniqueConstraint(
-                fields=('user', 'recipe'),
-                name='unique_user_shopping_cart_recipe',
-            ),
-        ]

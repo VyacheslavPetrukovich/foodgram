@@ -1,15 +1,19 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from django.db.models import Count
+from django.contrib.auth.models import Group
+
+from recipes.admin_mixins import RecipeCountMixin
 
 from .models import Subscription, User
 
 
 AVATAR_FIELDSET = ('Аватар', {'fields': ('avatar',)})
 
+admin.site.unregister(Group)
+
 
 @admin.register(User)
-class FoodgramUserAdmin(UserAdmin):
+class FoodgramUserAdmin(RecipeCountMixin, UserAdmin):
     list_display = (
         'email', 'username', 'first_name',
         'last_name', 'is_staff', 'is_active', 'recipes_count',
@@ -23,15 +27,6 @@ class FoodgramUserAdmin(UserAdmin):
         ),
         AVATAR_FIELDSET,
     )
-
-    def get_queryset(self, request):
-        return super().get_queryset(request).annotate(
-            recipes_total=Count('recipes', distinct=True),
-        )
-
-    @admin.display(description='Количество рецептов', ordering='recipes_total')
-    def recipes_count(self, obj):
-        return obj.recipes_total
 
 
 @admin.register(Subscription)

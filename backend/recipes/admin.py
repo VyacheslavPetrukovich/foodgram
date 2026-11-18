@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.db.models import Count
 
+from .admin_mixins import RecipeCountMixin
 from .constants import MIN_INGREDIENTS_COUNT
 from .models import (
     FavoriteRecipe, Ingredient, Recipe,
@@ -9,33 +10,15 @@ from .models import (
 
 
 @admin.register(Tag)
-class TagAdmin(admin.ModelAdmin):
+class TagAdmin(RecipeCountMixin, admin.ModelAdmin):
     list_display = ('name', 'slug', 'recipes_count')
     search_fields = ('name', 'slug')
 
-    def get_queryset(self, request):
-        return super().get_queryset(request).annotate(
-            recipes_total=Count('recipes', distinct=True),
-        )
-
-    @admin.display(description='Количество рецептов', ordering='recipes_total')
-    def recipes_count(self, obj):
-        return obj.recipes_total
-
 
 @admin.register(Ingredient)
-class IngredientAdmin(admin.ModelAdmin):
+class IngredientAdmin(RecipeCountMixin, admin.ModelAdmin):
     list_display = ('name', 'measurement_unit', 'recipes_count')
     search_fields = ('name',)
-
-    def get_queryset(self, request):
-        return super().get_queryset(request).annotate(
-            recipes_total=Count('recipes', distinct=True),
-        )
-
-    @admin.display(description='Количество рецептов', ordering='recipes_total')
-    def recipes_count(self, obj):
-        return obj.recipes_total
 
 
 class RecipeIngredientInline(admin.TabularInline):
