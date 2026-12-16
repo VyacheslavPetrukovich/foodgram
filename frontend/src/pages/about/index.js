@@ -50,7 +50,7 @@ const About = () => {
             <p className={styles.textItem}>
               Другие мои проекты: <a href="https://kittygram.prohomework.ru/" className={styles.textLink}>Kittygram</a>
               {' и '}
-              <a href="https://taski.prohomework.ru/" className={styles.textLink}>Taski</a>
+              <a href="https://blogicum.prohomework.ru/" className={styles.textLink}>Blogicum</a>
             </p>
           </div>
         </aside>
