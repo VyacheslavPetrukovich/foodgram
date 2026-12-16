@@ -1,116 +1,81 @@
-# Foodgram
+# Foodgram — рецепты и общий список покупок
 
-Сервис для публикации рецептов. Пользователи могут создавать и редактировать
-рецепты, подписываться на авторов, сохранять рецепты в избранное и скачивать
-список покупок с суммарным количеством ингредиентов.
+Foodgram помогает выбрать блюда и собрать покупки для них в одном месте. Пользователь добавляет рецепты в список покупок, а сервис объединяет одинаковые ингредиенты и суммирует их количество. На сайте также можно публиковать свои рецепты, сохранять чужие в избранное и подписываться на авторов.
 
-- Сайт: https://foodgram.prohomework.ru/
-- Документация API: https://foodgram.prohomework.ru/api/docs/
+[Попробовать Foodgram](https://foodgram.prohomework.ru/) · [Документация API](https://foodgram.prohomework.ru/api/docs/)
 
-## Что реализовано мной
+## Мой вклад — REST API и развёртывание
 
-- Модели данных и REST API: рецепты, подписки, избранное, корзина покупок,
-  аватары пользователей и короткие ссылки на рецепты.
-- Скачивание списка покупок с суммированием одинаковых ингредиентов.
-- Авторизация, права доступа и проверка входных данных.
-- Автоматические тесты бэкенда.
-- Контейнеризация, развёртывание на сервере и настройка HTTPS.
-- CI/CD: проверка стиля и тесты, сборка Docker-образа и автоматический деплой.
+Я, Вячеслав Петрукович, разработал бэкенд дипломного проекта Яндекс Практикума и подключил его к предоставленному интерфейсу на React.
 
-## Технологии
+- Спроектировал модели рецептов, ингредиентов, тегов, подписок, избранного и списка покупок. Реализовал API и проверку прав на изменение рецептов.
+- Добавил выгрузку списка покупок в текстовый файл. Количество каждого ингредиента суммируется запросом к базе по всем выбранным рецептам.
+- Написал команду импорта справочника из 2 186 ингредиентов и автотесты для API. В тестах есть сценарии создания и редактирования рецептов, подписок и выгрузки покупок.
+- Настроил контейнеры, запуск на VPS за Nginx и HTTPS. В GitHub Actions настроил проверку стиля и тесты перед сборкой образов и обновлением приложения на сервере.
 
-Python 3.12, Django 5.2, Django REST Framework, Djoser, PostgreSQL 17,
-Gunicorn, Nginx, Docker Compose, GitHub Actions.
+[Модели](backend/recipes/models.py) · [API](backend/api/views.py) · [Тесты списка покупок](backend/api/tests/test_shopping_cart_download.py) · [Workflow](.github/workflows/main.yml)
 
-Фронтенд на React предоставлен в рамках учебного проекта.
+## Стек
+
+| Компонент | Технологии |
+| --- | --- |
+| Бэкенд и API | Python 3.12, Django 5.2, Django REST Framework, Djoser |
+| Данные | PostgreSQL 17, Django ORM |
+| Интерфейс | React из стартового проекта |
+| Запуск и доставка | Docker Compose, Gunicorn, Nginx, GitHub Actions |
 
 ## Локальный запуск
 
-Необходимы Git и запущенный Docker с Docker Compose. Команды выполняются
-из корня проекта.
+Понадобятся Git, Docker с плагином Compose и свободные порты 80 и 5432. На Windows запустите Docker Desktop в режиме Linux-контейнеров.
 
-```bash
-git clone git@github.com:VyacheslavPetrukovich/foodgram.git
+```sh
+git clone https://github.com/VyacheslavPetrukovich/foodgram.git
 cd foodgram
 ```
 
-Создайте файл `infra/.env`:
+Создайте файл `infra/.env` со следующими настройками. Замените `your_secret_key` и `your_db_password` своими значениями.
 
 ```dotenv
-SECRET_KEY=replace_with_a_random_secret_key
+SECRET_KEY=your_secret_key
 DEBUG=False
 ALLOWED_HOSTS=localhost,127.0.0.1
 FRONTEND_URL=http://localhost
 POSTGRES_DB=foodgram
 POSTGRES_USER=foodgram
-POSTGRES_PASSWORD=replace_with_a_strong_password
-DB_HOST=127.0.0.1
+POSTGRES_PASSWORD=your_db_password
+DB_HOST=db
 DB_PORT=5432
 ```
 
-Замените значения `SECRET_KEY` и `POSTGRES_PASSWORD` собственными.
-В контейнере бэкенда Compose переопределяет `DB_HOST` значением `db`.
+Соберите контейнеры и проверьте готовность PostgreSQL. Когда `pg_isready` вернёт `accepting connections`, можно применять миграции.
 
-Соберите и запустите контейнеры:
-
-```bash
+```sh
 docker compose -p foodgram -f infra/docker-compose.yml up -d --build
+docker compose -p foodgram -f infra/docker-compose.yml exec db pg_isready -h db -U foodgram -d foodgram
 ```
 
-После запуска PostgreSQL примените миграции, соберите статику,
-загрузите ингредиенты и создайте администратора:
-
-```bash
+```sh
 docker compose -p foodgram -f infra/docker-compose.yml exec backend python manage.py migrate
 docker compose -p foodgram -f infra/docker-compose.yml exec backend python manage.py collectstatic --noinput
 docker compose -p foodgram -f infra/docker-compose.yml exec backend python manage.py import_ingredients
 docker compose -p foodgram -f infra/docker-compose.yml exec backend python manage.py createsuperuser
 ```
 
-Откройте http://localhost/admin/ и создайте теги, например
-«Завтрак» (`breakfast`), «Обед» (`lunch`), «Ужин» (`dinner`).
+Контейнер `frontend` завершается с кодом 0 после копирования сборки. Откройте админку и добавьте хотя бы один тег, например «Завтрак» со значением `breakfast` в поле slug. [Админка](http://localhost/admin/) · [Документация API](http://localhost/api/docs/)
 
-- Приложение: http://localhost/
-- Документация API: http://localhost/api/docs/
+## Как попробовать
 
-Контейнер `frontend` завершается после копирования собранных файлов —
-статус `Exited (0)` для него нормален.
-Данные PostgreSQL хранятся в томе `pg_data`, изображения — в `backend/media/`.
+1. Зарегистрируйтесь или войдите на главной странице. Создайте два рецепта, в которых используется один и тот же ингредиент, и укажите разное количество.
+2. Добавьте оба рецепта в список покупок и скачайте файл. Общий ингредиент появится одной строкой. Например, 200 г муки из одного рецепта и 300 г из другого дадут 500 г в списке.
 
-## Проверки
+[Открыть локальный Foodgram](http://localhost/)
 
-Запуск тестов при работающих контейнерах:
+## Тесты
 
-```bash
+При работающих контейнерах выполните команду из корня проекта.
+
+```sh
 docker compose -p foodgram -f infra/docker-compose.yml exec backend python manage.py test --noinput
 ```
 
-Проверка стиля из корня проекта в локальном Python-окружении:
-
-```bash
-python -m pip install flake8==7.5.0
-python -m flake8 backend
-```
-
-## Автоматический деплой
-
-Workflow `.github/workflows/main.yml` запускает Flake8 и тесты при push
-и pull request в `main`. После успешных проверок при push в `main`
-собираются образы `petruker/foodgram_backend` и `petruker/foodgram_frontend`
-с тегами `latest` и SHA коммита. Затем workflow копирует конфигурацию на сервер,
-скачивает оба образа, выполняет миграции, собирает статику, копирует сборку
-фронтенда в каталог сайта, обновляет бэкенд и Nginx и проверяет API.
-
-Для workflow нужны GitHub Secrets: `DOCKER_USERNAME`, `DOCKER_PASSWORD`
-(токен Docker Hub), `HOST`, `USER`, `SSH_KEY`, `SSH_FINGERPRINT`
-и `SSH_PASSPHRASE`, если SSH-ключ защищён паролем.
-
-Деплой рассчитан на подготовленный сервер с проектом в `/home/deploy/foodgram/`,
-файлом `infra/.env` и запущенной базой.
-Используется `infra/docker-compose.production.yml`.
-Внешний Nginx принимает HTTPS и передаёт запросы на `127.0.0.1:8080`.
-
-## Автор
-
-[Вячеслав Петрукович](https://github.com/VyacheslavPetrukovich)
-
+[Вячеслав Петрукович](https://github.com/VyacheslavPetrukovich) · [Лицензия MIT](LICENSE)
